@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ro-plant-control
+    runtime: node
+    plan: free      # the app pings itself every 10 min so it never sleeps (KEEP_AWAKE=false to turn off)
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false   # paste your Neon connection string in Render → Environment

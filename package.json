@@ -1,0 +1,10 @@
+{
+  "name": "ro-plant-control",
+  "version": "1.0.0",
+  "description": "RO Plant Control — monitor and control an RO water plant from the phone. Developed by PokitBio.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "express": "^4.21.2", "pg": "^8.13.1" },
+  "author": "PokitBio (pokitbio.com)"
+}
