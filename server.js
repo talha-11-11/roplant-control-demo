@@ -174,6 +174,13 @@ async function command(c, user) {
 
 /* ---------------- web ---------------- */
 const app = express();
+
+// JOBS_ON_DEMAND=true (laptop hosting): background jobs only run while someone is using the app,
+// so the database (Neon) can go to sleep when nobody is. Health checks don't count as use.
+const ON_DEMAND = process.env.JOBS_ON_DEMAND === 'true';
+let lastSeen = Date.now();
+app.use((req, _res, next) => { if (!/^\/(health|api\/ping)\b/.test(req.path)) lastSeen = Date.now(); next(); });
+const inUse = () => !ON_DEMAND || Date.now() - lastSeen < 10 * 60e3;
 app.disable('x-powered-by');
 app.use(express.json({ limit: '50kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('X-Frame-Options', 'DENY'); if (req.headers['x-forwarded-proto'] === 'http') return res.redirect(301, 'https://' + req.headers.host + req.url); next(); });
@@ -259,7 +266,7 @@ app.use((err, req, res, next) => { console.error(err); res.status(500).json({ er
     for (let t = Date.now() - 24 * 36e5; t < Date.now(); t += 10 * 60e3) { const w = Math.sin(t / 36e5 * 1.3), ro = w > -0.2 ? 1 : 0; await store.addHist({ ts: t, tds: ro ? Math.round(155 + 12 * Math.sin(t / 7e6) + Math.random() * 8) : 0, ph: +(7.1 + Math.random() * 0.15).toFixed(2), hp: ro ? 10.5 : 0, raw: Math.round(58 - 22 * w + Math.random() * 3), pure: Math.round(80 + 13 * Math.sin(t / 36e5 * 1.3 - 1) + Math.random() * 2), pf: ro ? 54 : 0, ro }); }
     S.prod = 6400; S.prodDay = dayKey(); await store.set('seeded', true); await log('ok', 'Plant connected: PLC online over 4G');
   }
-  setInterval(() => tick().catch(e => console.error(e)), 1000);
+  setInterval(() => { if (inUse()) tick().catch(e => console.error(e)); }, 1000); // plant simulation runs while someone is watching
   app.listen(PORT, () => console.log(`RO Plant Control v${VERSION} on :${PORT} using ${store.kind}`));
   const selfUrl = process.env.RENDER_EXTERNAL_URL; // keep Render's free plan awake
   if (selfUrl && process.env.KEEP_AWAKE !== 'false') setInterval(() => fetch(selfUrl + '/health').catch(() => {}), 10 * 60e3);
